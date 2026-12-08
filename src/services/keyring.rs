@@ -18,12 +18,9 @@ use sha2::Sha256;
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::{Zeroize, Zeroizing};
 
-use crate::{
-    error::{Error, IoContext, Result},
-    fsutil,
-    key_provider::{KeyProvider, PassphraseKeyProvider},
-    mem::Secret,
-};
+use crate::error::{Error, IoContext, Result};
+use crate::services::key_provider::{KeyProvider, PassphraseKeyProvider};
+use crate::support::{fsutil, mem::Secret};
 
 const VERSION: u8 = 1;
 const KDF: &str = "argon2id";

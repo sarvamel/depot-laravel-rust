@@ -4,10 +4,8 @@ use std::{fmt, path::Path};
 
 use zeroize::Zeroizing;
 
-use crate::{
-    error::Result,
-    keyring::{self, KeyringFile},
-};
+use crate::error::Result;
+use crate::services::keyring::{self, KeyringFile};
 
 /// Supplies the master key that opens a depot keyring.
 ///
