@@ -6,10 +6,8 @@ use aes_siv::{
 };
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 
-use crate::{
-    error::{Error, Result},
-    mem::Secret,
-};
+use crate::error::{Error, Result};
+use crate::support::mem::Secret;
 
 /// The maximum length of a canonical key.
 pub(crate) const MAX_KEY_BYTES: usize = 128;
@@ -113,7 +111,7 @@ fn siv_cipher(siv_key: &Secret<64>) -> Result<Aes256SivAead> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::keyring::test_keys;
+    use crate::services::keyring::test_keys;
 
     fn name(canonical: &str) -> String {
         name_for(test_keys().siv(), canonical).expect("name")

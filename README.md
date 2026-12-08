@@ -1,5 +1,9 @@
 # depot
 
+<p align="center">
+  <img src="assets/logo.svg" alt="depot" width="420">
+</p>
+
 An encrypted, flat-file record store for [Laravel for Rust](https://github.com/laravel/rust-framework).
 It keeps one encrypted file per record and needs no database driver.
 

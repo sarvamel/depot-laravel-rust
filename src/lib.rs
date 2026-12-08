@@ -17,22 +17,15 @@
 //! Register [`DepotServiceProvider`] to read `DEPOT_PATH` and
 //! `DEPOT_PASSPHRASE` at startup and to enable the `depot:*` commands.
 
-mod collection;
 mod config;
-mod console;
-mod envelope;
 mod error;
-mod fsutil;
-mod key;
-mod key_provider;
-mod keyring;
-mod mem;
-mod provider;
-mod store;
+mod providers;
+mod services;
+mod support;
 
-pub use collection::Collection;
-pub use config::DepotConfig;
 pub use error::{Error, Result};
-pub use key_provider::{KeyProvider, PassphraseKeyProvider};
-pub use provider::DepotServiceProvider;
-pub use store::{Depot, MAX_RECORD_BYTES, VerifyReport};
+pub use providers::DepotServiceProvider;
+pub use services::collection::Collection;
+pub use services::key_provider::{KeyProvider, PassphraseKeyProvider};
+pub use services::store::{Depot, MAX_RECORD_BYTES, VerifyReport};
+pub use config::DepotConfig;
