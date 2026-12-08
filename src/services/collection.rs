@@ -4,11 +4,9 @@ use std::{fmt, marker::PhantomData};
 
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::{
-    error::{Error, Result},
-    key,
-    store::{Depot, deserialize, serialize},
-};
+use crate::error::{Error, Result};
+use crate::services::key;
+use crate::services::store::{Depot, deserialize, serialize};
 
 /// A typed view of records that share a collection name.
 ///

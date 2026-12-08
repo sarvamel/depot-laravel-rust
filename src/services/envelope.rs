@@ -10,10 +10,8 @@ use sha2::Sha256;
 use x25519_dalek::{EphemeralSecret, PublicKey, SharedSecret, StaticSecret};
 use zeroize::Zeroizing;
 
-use crate::{
-    error::{Error, Result},
-    keyring::Keys,
-};
+use crate::error::{Error, Result};
+use crate::services::keyring::Keys;
 
 /// The bytes a record envelope adds around the encrypted value.
 pub(crate) const OVERHEAD: usize = HEADER_LEN + TAG_LEN;
@@ -160,7 +158,7 @@ fn derive_content_key(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::keyring::test_keys;
+    use crate::services::keyring::test_keys;
 
     #[test]
     fn round_trip() {

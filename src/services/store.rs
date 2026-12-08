@@ -9,15 +9,13 @@ use std::{
 use fs2::FileExt as _;
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::{
-    collection::Collection,
-    envelope,
-    error::{Error, IoContext, Result},
-    fsutil, key,
-    key_provider::KeyProvider,
-    keyring::{self, Keys},
-    mem,
-};
+use crate::error::{Error, IoContext, Result};
+use crate::services::collection::Collection;
+use crate::services::envelope;
+use crate::services::key;
+use crate::services::key_provider::KeyProvider;
+use crate::services::keyring::{self, Keys};
+use crate::support::{fsutil, mem};
 
 /// The largest value, in bytes, that one record may hold after JSON encoding.
 pub const MAX_RECORD_BYTES: usize = 16 * 1024 * 1024;
@@ -93,7 +91,7 @@ impl Depot {
     /// Returns [`Error::WrongPassphrase`] when the passphrase does not open the
     /// keyring, or another error when the keyring cannot be read.
     pub fn open_with_passphrase(root: impl Into<PathBuf>, passphrase: &str) -> Result<Self> {
-        Self::open(root, &crate::key_provider::PassphraseKeyProvider::new(passphrase))
+        Self::open(root, &crate::services::key_provider::PassphraseKeyProvider::new(passphrase))
     }
 
     /// Returns the store root.

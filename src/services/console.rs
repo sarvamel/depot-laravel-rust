@@ -5,7 +5,8 @@ use laravel::console::{Console, command};
 use laravel::foundation::Application;
 use zeroize::Zeroizing;
 
-use crate::{Depot, DepotConfig, Error, config::resolve_path};
+use crate::{Depot, DepotConfig, Error};
+use crate::config::resolve_path;
 
 /// Create the keyring for a new depot store.
 #[command("depot:init")]
