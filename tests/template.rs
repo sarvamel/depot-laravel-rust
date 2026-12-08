@@ -5,7 +5,7 @@ mod common;
 use laravel::db;
 use laravel::testing::prelude::*;
 
-use everything_laravel::{EmptyName, ExampleRecord, Greeting};
+use depot_laravel::{EmptyName, ExampleRecord, Greeting};
 
 #[laravel::test(app = common::create)]
 async fn package_migrations_create_their_tables(_app: Application) -> laravel::Result<()> {
@@ -27,23 +27,23 @@ async fn package_migrations_create_their_tables(_app: Application) -> laravel::R
 
 #[laravel::test(app = common::create)]
 async fn the_provider_registers_its_command(app: Application) {
-    app.command("everything:greet")
+    app.command("depot:greet")
         .await
         .assert_successful()
-        .assert_output_contains("Hello from everything");
+        .assert_output_contains("Hello from depot");
 }
 
 #[laravel::test(app = common::create)]
 async fn the_command_accepts_a_name(app: Application) {
-    app.command("everything:greet --name Taylor")
+    app.command("depot:greet --name Taylor")
         .await
         .assert_successful()
-        .assert_output_contains("Hello from everything, Taylor!");
+        .assert_output_contains("Hello from depot, Taylor!");
 }
 
 #[laravel::test(app = common::create)]
 async fn the_command_rejects_an_empty_name(app: Application) {
-    app.command_args(["everything:greet", "--name", ""])
+    app.command_args(["depot:greet", "--name", ""])
         .await
         .assert_failed()
         .assert_error_output_contains("can't be empty");
@@ -52,10 +52,10 @@ async fn the_command_rejects_an_empty_name(app: Application) {
 #[laravel::test]
 async fn the_config_reads_the_environment() {
     let app = common::configure()
-        .with_envs([("EVERYTHING_GREETING", "Hi from tests")])
+        .with_envs([("DEPOT_GREETING", "Hi from tests")])
         .create();
 
-    app.command("everything:greet")
+    app.command("depot:greet")
         .await
         .assert_successful()
         .assert_output_contains("Hi from tests");
@@ -63,32 +63,32 @@ async fn the_config_reads_the_environment() {
 
 #[laravel::test(app = common::create)]
 async fn the_package_route_renders_its_view(app: Application) {
-    app.get("/everything")
+    app.get("/depot")
         .await
         .assert_ok()
-        .assert_view_is("everything::greeting")
-        .assert_see("Hello from everything");
+        .assert_view_is("depot::greeting")
+        .assert_see("Hello from depot");
 }
 
 #[laravel::test(app = common::create)]
 async fn the_package_route_greets_a_name(app: Application) {
-    app.get("/everything?name=Taylor")
+    app.get("/depot?name=Taylor")
         .await
         .assert_ok()
-        .assert_see("Hello from everything, Taylor!");
+        .assert_see("Hello from depot, Taylor!");
 }
 
 #[laravel::test(app = common::create)]
 async fn the_package_route_greets_a_name_in_the_path(app: Application) {
-    app.get("/everything/Taylor")
+    app.get("/depot/Taylor")
         .await
         .assert_ok()
-        .assert_see("Hello from everything, Taylor!");
+        .assert_see("Hello from depot, Taylor!");
 }
 
 #[laravel::test(app = common::create)]
 async fn the_package_route_returns_the_error_status(app: Application) {
-    app.get("/everything/%20")
+    app.get("/depot/%20")
         .await
         .assert_unprocessable()
         .assert_error::<EmptyName>();
@@ -96,7 +96,7 @@ async fn the_package_route_returns_the_error_status(app: Application) {
 
 #[laravel::test(app = common::create)]
 async fn the_package_serves_its_asset(app: Application) {
-    app.get("/vendor/everything/everything.css")
+    app.get("/vendor/depot/depot.css")
         .await
         .assert_ok()
         .assert_header("content-type", "text/css")
@@ -108,7 +108,7 @@ async fn the_package_registers_its_scheduled_task(app: Application) {
     app.command("schedule:list")
         .await
         .assert_successful()
-        .assert_output_contains("everything:greet");
+        .assert_output_contains("depot:greet");
 }
 
 #[laravel::test(app = common::create)]

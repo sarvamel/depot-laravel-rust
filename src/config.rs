@@ -1,9 +1,9 @@
 use laravel::config::Section;
 
-/// Configuration for the package, read from `EVERYTHING_*` environment variables.
+/// Configuration for the package, read from `DEPOT_*` environment variables.
 #[derive(Clone, Debug, Section)]
-pub struct EverythingConfig {
+pub struct DepotConfig {
     /// The greeting printed by the sample command and rendered by the sample route.
-    #[env("EVERYTHING_GREETING", default = "Hello from everything")]
+    #[env("DEPOT_GREETING", default = "Hello from depot")]
     pub greeting: String,
 }

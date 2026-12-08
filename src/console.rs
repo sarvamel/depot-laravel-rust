@@ -3,8 +3,8 @@ use laravel::container::Inject;
 
 use crate::Greeting;
 
-/// Print the greeting configured through `EVERYTHING_GREETING`.
-#[command("everything:greet")]
+/// Print the greeting configured through `DEPOT_GREETING`.
+#[command("depot:greet")]
 pub async fn greet(
     /// An optional name to greet.
     #[arg(long)]

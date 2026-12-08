@@ -6,8 +6,8 @@ Configuration sections are registered by the provider and read from the environm
 
 ```rust
 #[derive(Clone, Debug, Section)]
-pub struct EverythingConfig {
-    #[env("EVERYTHING_GREETING", default = "Hello from everything")]
+pub struct DepotConfig {
+    #[env("DEPOT_GREETING", default = "Hello from depot")]
     pub greeting: String,
 }
 ```
@@ -16,16 +16,16 @@ Applications can override individual fields in `src/app.rs`:
 
 ```rust
 .with_config(|config, _| {
-    config.section_mut::<EverythingConfig>().greeting = "Hello".into();
+    config.section_mut::<DepotConfig>().greeting = "Hello".into();
 })
 ```
 
-Prefer a package-specific environment prefix (`EVERYTHING_`, then your package's prefix) over
+Prefer a package-specific environment prefix (`DEPOT_`, then your package's prefix) over
 generic names such as `GREETING`. Tests can override the environment without touching the shell:
 
 ```rust
 common::configure()
-    .with_envs([("EVERYTHING_GREETING", "Hi from tests")])
+    .with_envs([("DEPOT_GREETING", "Hi from tests")])
     .create()
 ```
 
@@ -36,7 +36,7 @@ from the container, so it can take configuration sections and other services:
 
 ```rust
 #[singleton]
-async fn greeting(config: Section<EverythingConfig>) -> laravel::Result<Greeting> {
+async fn greeting(config: Section<DepotConfig>) -> laravel::Result<Greeting> {
     Ok(Greeting::new(config.greeting.clone()))
 }
 ```
@@ -51,7 +51,7 @@ Commands declared with `#[command]` are registered by `app.discover(env!("CARGO_
 the provider:
 
 ```rust
-#[command("everything:greet")]
+#[command("depot:greet")]
 pub async fn greet(
     #[arg(long)]
     name: Option<String>,
@@ -69,10 +69,10 @@ pub async fn greet(
 Test them through the application:
 
 ```rust
-app.command("everything:greet --name Taylor")
+app.command("depot:greet --name Taylor")
     .await
     .assert_successful()
-    .assert_output_contains("Hello from everything, Taylor!");
+    .assert_output_contains("Hello from depot, Taylor!");
 ```
 
 `app.command` splits shell-like quoting without invoking a shell. Use `app.command_args` when an
@@ -84,13 +84,13 @@ The provider registers routes, a view namespace, and package assets:
 
 ```rust
 app.views()
-    .namespace("everything", laravel::embed!("resources/views"));
+    .namespace("depot", laravel::embed!("resources/views"));
 
 app.routing()
-    .assets("everything", laravel::embed!("public"))
+    .assets("depot", laravel::embed!("public"))
     .web(|route| {
-        route.get("/everything", crate::http::greet);
-        route.get("/everything/{name}", crate::http::greet_name);
+        route.get("/depot", crate::http::greet);
+        route.get("/depot/{name}", crate::http::greet_name);
     });
 ```
 
@@ -112,17 +112,17 @@ pub async fn greet(
 ) -> laravel::Result<View> {
     let message = greeting.for_name(query.name.as_deref())?;
 
-    Ok(view("everything::greeting", data! { greeting => message }))
+    Ok(view("depot::greeting", data! { greeting => message }))
 }
 ```
 
 Reference an embedded asset in a template:
 
 ```html
-<link rel="stylesheet" href="{{ vendor_asset("everything", "everything.css") }}">
+<link rel="stylesheet" href="{{ vendor_asset("depot", "depot.css") }}">
 ```
 
-Laravel serves it from `/vendor/everything/everything.css` and adds a content hash to the URL.
+Laravel serves it from `/vendor/depot/depot.css` and adds a content hash to the URL.
 `build.rs` watches the embedded directories so new files trigger a rebuild.
 
 ## Scheduling
@@ -131,7 +131,7 @@ Register scheduled tasks in the provider:
 
 ```rust
 app.schedule()
-    .command("everything:greet")
+    .command("depot:greet")
     .daily_at("08:00");
 ```
 
@@ -225,10 +225,10 @@ suite:
 
 ```sh
 TEST_DATABASE_URL=postgres://postgres:password@127.0.0.1:5433/package_test \
-    cargo test -p everything-laravel --all-targets --features postgres
+    cargo test -p depot-laravel --all-targets --features postgres
 
 TEST_DATABASE_URL=mysql://root:password@127.0.0.1:3307/package_test \
-    cargo test -p everything-laravel --all-targets --features mysql
+    cargo test -p depot-laravel --all-targets --features mysql
 ```
 
 The user must be allowed to create databases because each test borrows its own copy.
@@ -238,11 +238,11 @@ Use the application test helpers to exercise the package through HTTP and the co
 ```rust
 #[laravel::test(app = common::create)]
 async fn the_package_route_renders_its_view(app: Application) {
-    app.get("/everything")
+    app.get("/depot")
         .await
         .assert_ok()
-        .assert_view_is("everything::greeting")
-        .assert_see("Hello from everything");
+        .assert_view_is("depot::greeting")
+        .assert_see("Hello from depot");
 }
 ```
 

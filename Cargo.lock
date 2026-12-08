@@ -807,7 +807,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "everything-laravel"
+name = "depot-laravel"
 version = "0.1.1"
 dependencies = [
  "laravel-rust",
@@ -2573,7 +2573,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 name = "playground"
 version = "0.0.0"
 dependencies = [
- "everything-laravel",
+ "depot-laravel",
  "laravel-rust",
  "tokio",
 ]

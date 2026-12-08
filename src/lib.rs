@@ -1,17 +1,17 @@
 //! A database-backed package template for Laravel for Rust.
 //!
-//! `EverythingServiceProvider` registers configuration, migrations, commands,
+//! `DepotServiceProvider` registers configuration, migrations, commands,
 //! routes, views, assets, scheduled tasks, and error handling. Copy this package
 //! when starting a new package, then replace the sample greeting, route, and
 //! `example_records` table.
 //!
 //! ```no_run
 //! use laravel::Application;
-//! use everything_laravel::EverythingServiceProvider;
+//! use depot_laravel::DepotServiceProvider;
 //!
 //! let _app = Application::configure()
 //!     .with_providers(|providers| {
-//!         providers.add(EverythingServiceProvider);
+//!         providers.add(DepotServiceProvider);
 //!     })
 //!     .create();
 //! ```
@@ -27,8 +27,8 @@ pub mod http;
 mod models;
 mod provider;
 
-pub use config::EverythingConfig;
+pub use config::DepotConfig;
 pub use error::EmptyName;
 pub use greeting::Greeting;
 pub use models::{ExampleRecord, ExampleRecordFactory};
-pub use provider::EverythingServiceProvider;
+pub use provider::DepotServiceProvider;

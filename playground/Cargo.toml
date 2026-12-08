@@ -9,7 +9,7 @@ publish = false
 workspace = true
 
 [dependencies]
-everything-laravel = { path = ".." }
+depot-laravel = { path = ".." }
 laravel-rust = { version = "0.1.6", features = ["database-postgres"] }
 
 [dev-dependencies]

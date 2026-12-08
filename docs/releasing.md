@@ -19,7 +19,7 @@ The template test, playground, docs, and CI jobs are still useful for a template
 
 ## Published crate
 
-This is the path the upstream `everything-laravel` sample uses. Publishing the sample keeps it
+This is the path the upstream `depot-laravel` sample uses. Publishing the sample keeps it
 installable while template users rename their copies.
 
 ### Before tagging
@@ -34,16 +34,16 @@ installable while template users rename their copies.
    ```sh
    cargo fmt --all -- --check
    cargo clippy --workspace --all-targets -- -D warnings
-   cargo test -p everything-laravel --all-targets --features sqlite
-   cargo test -p everything-laravel --doc --features sqlite
+   cargo test -p depot-laravel --all-targets --features sqlite
+   cargo test -p depot-laravel --doc --features sqlite
    cargo test -p playground
-   RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p everything-laravel --features sqlite
-   cargo publish -p everything-laravel --dry-run --features sqlite
+   RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p depot-laravel --features sqlite
+   cargo publish -p depot-laravel --dry-run --features sqlite
    ```
 
    Also run `just test-template`; with Docker available, run `just test-pg` and `just test-mysql`.
 
-5. Inspect `cargo package -p everything-laravel --list`. The archive must contain `src/`,
+5. Inspect `cargo package -p depot-laravel --list`. The archive must contain `src/`,
    `database/migrations/`, `resources/views/`, `public/`, `docs/`, `README.md`, `LICENSE.md`,
    `CHANGELOG.md`, and `build.rs`. It must not contain `target/`, `.env`, or `playground/`.
 6. Commit the version and changelog changes.
@@ -68,7 +68,7 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-A manual `cargo publish -p everything-laravel --features sqlite` works too. The `--features` flag is
+A manual `cargo publish -p depot-laravel --features sqlite` works too. The `--features` flag is
 required because the crate has no default database driver; it enables a driver only for the
 verification build. It does not change what applications install.
 

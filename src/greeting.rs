@@ -1,10 +1,10 @@
 use laravel::config::Section;
 use laravel::container::singleton;
 
-use crate::EverythingConfig;
+use crate::DepotConfig;
 use crate::error::EmptyName;
 
-/// The configured greeting, resolved from `EVERYTHING_GREETING`.
+/// The configured greeting, resolved from `DEPOT_GREETING`.
 #[derive(Clone, Debug)]
 pub struct Greeting {
     message: String,
@@ -37,6 +37,6 @@ impl Greeting {
 }
 
 #[singleton]
-async fn greeting(config: Section<EverythingConfig>) -> laravel::Result<Greeting> {
+async fn greeting(config: Section<DepotConfig>) -> laravel::Result<Greeting> {
     Ok(Greeting::new(config.greeting.clone()))
 }

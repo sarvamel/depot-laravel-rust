@@ -4,15 +4,15 @@ This repository is a working Laravel for Rust package and the environment used t
 can be used in two ways:
 
 - as a template: copy it, run `scripts/init-package.sh`, and replace the sample with your package;
-- as a published sample crate: `everything-laravel` is versioned, documented, and verified with
+- as a published sample crate: `depot-laravel` is versioned, documented, and verified with
   `cargo publish --dry-run`.
 
 Both paths are supported. The repository keeps the published-crate setup because the sample is
 useful on its own, while template users can opt out as described in
 [Releasing](releasing.md).
 
-The project uses three names: the GitHub repository is `everything-laravel-rust`, the crate is
-`everything-laravel`, and the package refers to itself as `everything` in commands, environment
+The project uses three names: the GitHub repository is `depot-laravel-rust`, the crate is
+`depot-laravel`, and the package refers to itself as `depot` in commands, environment
 variables, route and view namespaces, and type names.
 
 A package is a library crate that depends on `laravel-rust` and integrates through a service
@@ -33,6 +33,6 @@ The template keeps the database-backed pieces that almost every package needs:
 - CI that checks formatting, lints, docs, packaging, the playground, and a freshly initialized
   template copy.
 
-The sample `example_records` table, `Greeting` service, `/everything` route, and `everything:greet`
+The sample `example_records` table, `Greeting` service, `/depot` route, and `depot:greet`
 command exist only to prove that the environment works end to end. Replace them with your package's
 domain.

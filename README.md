@@ -1,9 +1,9 @@
-# everything-laravel-rust
+# depot-laravel-rust
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-lockup-dark.svg">
-    <img src="assets/logo-lockup.svg" alt="everything" width="420">
+    <img src="assets/logo-lockup.svg" alt="depot" width="420">
   </picture>
 </p>
 
@@ -24,9 +24,9 @@ The three names have separate jobs:
 
 | Identity | Name | Used for |
 | --- | --- | --- |
-| GitHub repository | `everything-laravel-rust` | clone URLs, repository metadata, checkout directory |
-| Crate | `everything-laravel` | Cargo dependency, `cargo -p`, imports (`everything_laravel`) |
-| Self-reference | `everything` | commands (`everything:greet`), environment variables (`EVERYTHING_*`), route and view namespaces, types (`EverythingServiceProvider`, `EverythingConfig`) |
+| GitHub repository | `depot-laravel-rust` | clone URLs, repository metadata, checkout directory |
+| Crate | `depot-laravel` | Cargo dependency, `cargo -p`, imports (`depot_laravel`) |
+| Self-reference | `depot` | commands (`depot:greet`), environment variables (`DEPOT_*`), route and view namespaces, types (`DepotServiceProvider`, `DepotConfig`) |
 
 ## Layout
 
@@ -37,8 +37,8 @@ The three names have separate jobs:
 ├── assets/                     # repository logo and brand assets
 ├── src/
 │   ├── lib.rs                  # public API and a doctest
-│   ├── config.rs               # example config section (EVERYTHING_GREETING)
-│   ├── console.rs              # example discovered command (everything:greet --name)
+│   ├── config.rs               # example config section (DEPOT_GREETING)
+│   ├── console.rs              # example discovered command (depot:greet --name)
 │   ├── error.rs                # example thiserror/Status error
 │   ├── greeting.rs             # example singleton service
 │   ├── http.rs                 # example route handlers and query extraction
@@ -46,7 +46,7 @@ The three names have separate jobs:
 │   └── provider.rs             # config, migrations, routes, views, assets, schedule, errors
 ├── database/migrations/        # the package's migrations
 ├── resources/views/            # namespaced package views
-├── public/                     # package assets served under /vendor/everything/
+├── public/                     # package assets served under /vendor/depot/
 ├── tests/
 │   ├── common/mod.rs           # test application, SQLite/PostgreSQL/MySQL switch
 │   ├── database/migrations/    # host tables needed by tests (users)
@@ -66,7 +66,7 @@ The three names have separate jobs:
 
 ```sh
 # SQLite tests, no Docker required
-cargo test -p everything-laravel --all-targets --features sqlite
+cargo test -p depot-laravel --all-targets --features sqlite
 
 # Playground
 just db-up
@@ -108,7 +108,7 @@ namespace, routes, assets, and environment prefix.
 
 ## Playground
 
-`playground/` is a minimal Laravel application that registers `EverythingServiceProvider`. Use it
+`playground/` is a minimal Laravel application that registers `DepotServiceProvider`. Use it
 to check migrations, routes, middleware, policies, and eventually Inertia pages in a real app.
 
 ```sh
@@ -127,7 +127,7 @@ PostgreSQL by default; change `playground/.env` if your services live elsewhere.
 The repository is the template. Copy it, then rename the package:
 
 ```sh
-cp -r everything-laravel-rust my-package-rust
+cp -r depot-laravel-rust my-package-rust
 cd my-package-rust
 scripts/init-package.sh my-package
 ```
@@ -160,7 +160,7 @@ After that:
 ```sh
 just package        # cargo package --list
 just publish-dry-run
-cargo publish -p everything-laravel --features sqlite
+cargo publish -p depot-laravel --features sqlite
 ```
 
 The crate has no default database driver, so publish verification must enable one. Use

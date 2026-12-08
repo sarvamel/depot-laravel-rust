@@ -1,12 +1,12 @@
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 
-use everything_laravel::EverythingServiceProvider;
+use depot_laravel::DepotServiceProvider;
 
 pub(crate) fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_providers(|providers| {
-            providers.add(EverythingServiceProvider);
+            providers.add(DepotServiceProvider);
         })
         .with_routing(|routing, _| {
             routing.web(|route| {
@@ -16,7 +16,7 @@ pub(crate) fn configure() -> ApplicationBuilder {
 }
 
 async fn home() -> &'static str {
-    "everything playground"
+    "depot playground"
 }
 
 #[cfg(test)]
@@ -33,14 +33,14 @@ mod tests {
 
     #[laravel::test(app = create)]
     async fn the_home_route_responds(app: Application) {
-        app.get("/").await.assert_ok().assert_see("everything playground");
+        app.get("/").await.assert_ok().assert_see("depot playground");
     }
 
     #[laravel::test(app = create)]
     async fn the_package_route_is_registered(app: Application) {
-        app.get("/everything")
+        app.get("/depot")
             .await
             .assert_ok()
-            .assert_see("Hello from everything");
+            .assert_see("Hello from depot");
     }
 }

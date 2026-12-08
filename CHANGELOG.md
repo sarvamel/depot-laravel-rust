@@ -14,12 +14,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- The `everything` logo (wordmark, lockup, mark, and app icon) and a README logo block.
+- The `depot` logo (wordmark, lockup, mark, and app icon) and a README logo block.
 
 - A singleton greeting service resolved through the container, with a route that uses it.
-- A namespaced view, a package stylesheet served from `/vendor/everything/`, and a `vendor_asset`
+- A namespaced view, a package stylesheet served from `/vendor/depot/`, and a `vendor_asset`
   example.
-- A scheduled `everything:greet` task, a command option (`--name`), and a typed `EmptyName` error
+- A scheduled `depot:greet` task, a command option (`--name`), and a typed `EmptyName` error
   backed by `thiserror` and `#[derive(Status)]`.
 - An `ExampleRecord` model, an `ExampleRecordFactory`, and integration tests that create and count
   records through the model layer.

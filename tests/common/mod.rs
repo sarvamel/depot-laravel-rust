@@ -6,7 +6,7 @@ use laravel::hash::PasswordHash;
 use laravel::model;
 use laravel::time::Timestamp;
 
-use everything_laravel::EverythingServiceProvider;
+use depot_laravel::DepotServiceProvider;
 
 /// A minimal authenticated subject for package tests.
 #[laravel::model::model]
@@ -28,13 +28,13 @@ pub fn configure() -> ApplicationBuilder {
     let builder = Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
-            providers.add(EverythingServiceProvider);
+            providers.add(DepotServiceProvider);
         })
         .with_migrations(laravel::db::migrations!("tests/database/migrations"))
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
-        .with_envs([("EVERYTHING_GREETING", "Hello from everything")])
+        .with_envs([("DEPOT_GREETING", "Hello from depot")])
         .refresh_database();
 
     // Local runs use SQLite in memory. CI sets TEST_DATABASE_URL to run the

@@ -6,7 +6,7 @@ Add the crate and register the provider:
 
 ```toml
 [dependencies]
-everything-laravel = "0.2"
+depot-laravel = "0.2"
 ```
 
 ```rust
@@ -14,7 +14,7 @@ use laravel::Application;
 
 Application::configure()
     .with_providers(|providers| {
-        providers.add(everything_laravel::EverythingServiceProvider);
+        providers.add(depot_laravel::DepotServiceProvider);
     })
 ```
 
@@ -27,8 +27,8 @@ laravel migrate
 The package does not select a database driver. The application enables the driver it uses on its
 own `laravel-rust` dependency, such as `database-postgres` or `database-sqlite`.
 
-The package registers a route at `/everything`, a namespaced view (`everything::greeting`), and a
-stylesheet at `/vendor/everything/everything.css`. Remove or replace them when you replace the
+The package registers a route at `/depot`, a namespaced view (`depot::greeting`), and a
+stylesheet at `/vendor/depot/depot.css`. Remove or replace them when you replace the
 sample.
 
 ## While developing the package
@@ -37,7 +37,7 @@ Use a path dependency from the playground or another application:
 
 ```toml
 [dependencies]
-everything-laravel = { path = "../everything-laravel-rust" }
+depot-laravel = { path = "../depot-laravel-rust" }
 ```
 
 To test a local checkout against an existing application that already depends on the registry
@@ -45,7 +45,7 @@ version, use a temporary patch:
 
 ```toml
 [patch.crates-io]
-everything-laravel = { path = "../everything-laravel-rust" }
+depot-laravel = { path = "../depot-laravel-rust" }
 ```
 
 Do not commit the patch unless the application is intentionally tracking the local checkout.
@@ -55,7 +55,7 @@ Do not commit the patch unless the application is intentionally tracking the loc
 Copy the repository and initialize the names before writing your package:
 
 ```sh
-cp -r everything-laravel-rust acme-laravel-rust
+cp -r depot-laravel-rust acme-laravel-rust
 cd acme-laravel-rust
 scripts/init-package.sh acme-laravel acme
 ```

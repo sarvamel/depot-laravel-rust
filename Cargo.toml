@@ -1,11 +1,11 @@
 [package]
-name = "everything-laravel"
+name = "depot-laravel"
 version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 description = "A Laravel for Rust package template with a database-backed service provider, routes, views, assets, migrations, tests, and a playground application."
 license = "MIT"
-repository = "https://github.com/sarvamel/everything-laravel-rust"
+repository = "https://github.com/sarvamel/depot-laravel-rust"
 readme = "README.md"
 keywords = ["laravel", "package", "template", "rust"]
 categories = ["development-tools", "web-programming"]
@@ -22,7 +22,7 @@ include = [
 ]
 
 [lib]
-name = "everything_laravel"
+name = "depot_laravel"
 
 [workspace]
 members = ["playground"]
