@@ -10,8 +10,8 @@ workspace = true
 
 [dependencies]
 everything-laravel = { path = ".." }
-laravel-rust = { version = "0.1.6", features = ["database-postgres"] }
+laravel-rust = { version = "0.2.0", features = ["database-postgres"] }
 
 [dev-dependencies]
-laravel-rust = { version = "0.1.6", features = ["database-sqlite"] }
+laravel-rust = { version = "0.2.0", features = ["database-sqlite"] }
 tokio = { version = "1", features = ["macros", "rt"] }
