@@ -2,12 +2,13 @@
 
 ## In an application
 
-Add the crate and register the provider:
-
 ```toml
 [dependencies]
-depot-laravel = "0.2"
+depot-laravel = "0.1"
+laravel-rust = { version = "0.2.0", default-features = false }
 ```
+
+Add the provider:
 
 ```rust
 use laravel::Application;
@@ -15,57 +16,67 @@ use laravel::Application;
 Application::configure()
     .with_providers(|providers| {
         providers.add(depot_laravel::DepotServiceProvider);
-    })
+    });
 ```
 
-Then run the application's migrations:
+The provider registers the configuration section, the `Depot` singleton, and the `depot:*`
+commands. It does not register routes, views, assets, migrations, or a schedule, and it does not
+enable a database driver.
+
+## Configuration
+
+| Variable | Meaning |
+|----------|---------|
+| `DEPOT_PATH` | Store root. Defaults to `storage/app/database/depot` under `APP_BASE_PATH`. |
+| `DEPOT_PASSPHRASE` | Passphrase used by the `Depot` singleton at startup. |
+
+`DEPOT_PASSPHRASE` is read when the container first resolves `Depot`. If it is missing, that
+resolution fails; the application can still start and serve work that does not use the store.
+
+The passphrase is configuration, not a per-request secret. Prefer a process manager secret or a
+file-mounted environment variable over a shell export that lands in history.
+
+## First run
+
+Create the keyring:
 
 ```sh
-laravel migrate
+cargo run -- depot:init
 ```
 
-The package does not select a database driver. The application enables the driver it uses on its
-own `laravel-rust` dependency, such as `database-postgres` or `database-sqlite`.
+Run this once per store. The command asks for the passphrase twice and refuses to overwrite an
+existing keyring. In a deployment script, pass `--passphrase-env NAME`; the command reads the
+passphrase from that environment variable instead of prompting.
 
-The package registers a route at `/depot`, a namespaced view (`depot::greeting`), and a
-stylesheet at `/vendor/depot/depot.css`. Remove or replace them when you replace the
-sample.
+Verify the store:
+
+```sh
+DEPOT_PASSPHRASE=... cargo run -- depot:verify --passphrase-env DEPOT_PASSPHRASE
+```
+
+## Requirements
+
+- Rust 1.99 or newer.
+- A Tokio runtime for the async collection methods; the framework provides one.
+- A writable storage directory.
+- Unix permissions are applied on Unix. Other platforms get atomic writes and encryption but not
+  the `0600`/`0700` modes.
 
 ## While developing the package
 
-Use a path dependency from the playground or another application:
+Use a path dependency from an application or the playground:
 
 ```toml
 [dependencies]
 depot-laravel = { path = "../depot-laravel-rust" }
 ```
 
-To test a local checkout against an existing application that already depends on the registry
-version, use a temporary patch:
+To test a local checkout against an application that already depends on the registry version, use
+a temporary patch:
 
 ```toml
 [patch.crates-io]
 depot-laravel = { path = "../depot-laravel-rust" }
 ```
 
-Do not commit the patch unless the application is intentionally tracking the local checkout.
-
-## Starting from the template
-
-Copy the repository and initialize the names before writing your package:
-
-```sh
-cp -r depot-laravel-rust acme-laravel-rust
-cd acme-laravel-rust
-scripts/init-package.sh acme-laravel acme
-```
-
-The script updates the crate, library, provider, config type, command, environment prefix, routes,
-views, assets, tests, documentation, and CI. It refuses to run on an already initialized copy.
-See [Usage](usage.md) for the pieces it leaves in place.
-
-## Requirements
-
-- Rust 1.99 or newer.
-- A database for the playground; the package tests default to SQLite in memory.
-- Docker only for the PostgreSQL/MySQL test recipes and the playground database.
+Do not commit the patch unless the application intentionally tracks the checkout.

@@ -1,13 +1,13 @@
 name: Feature request
-description: Suggest an improvement to the template or its development environment.
+description: Suggest an improvement to depot or its development environment.
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
     - type: markdown
       attributes:
           value: |
-              The sample is intentionally small. Explain which package-development problem the
-              change solves, not only which API it adds.
+              Explain which storage or security problem the change solves, not only which API it
+              adds.
     - type: textarea
       id: problem
       attributes:
@@ -31,12 +31,15 @@ body:
       attributes:
           label: Area
           options:
-              - Package template
+              - Store operations
+              - Encryption or keyring
+              - Key providers
+              - Commands
+              - Provider or configuration
               - Test harness
               - Playground
               - CI or release automation
               - Documentation
-              - Developer tooling
       validations:
           required: true
     - type: checkboxes

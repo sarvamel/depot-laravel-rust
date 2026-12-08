@@ -40,15 +40,14 @@ jobs:
 
             - name: Test
               run: |
-                  cargo test -p depot-laravel --all-targets --features sqlite
-                  cargo test -p depot-laravel --doc --features sqlite
-                  cargo test -p playground
+                  cargo test --workspace --all-targets
+                  cargo test -p depot-laravel --doc
 
             - name: Build documentation
-              run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p depot-laravel --features sqlite
+              run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p depot-laravel
 
             - name: Verify the package
-              run: cargo publish -p depot-laravel --dry-run --features sqlite
+              run: cargo publish -p depot-laravel --dry-run
 
     release:
         name: GitHub release
@@ -86,4 +85,4 @@ jobs:
             - name: Publish
               env:
                   CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-              run: cargo publish -p depot-laravel --features sqlite
+              run: cargo publish -p depot-laravel

@@ -2,10 +2,13 @@ use laravel::config::{Config, Env};
 use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
 
-use crate::EmptyName;
+use crate::{Depot, DepotConfig, Error, config::resolve_path, key_provider::PassphraseKeyProvider};
 
-/// Registers the package's configuration, migrations, commands, routes, views,
-/// assets, schedule, and error handling.
+/// Registers the depot configuration, service, and commands.
+///
+/// The `Depot` singleton opens the store when it is first resolved. It reads
+/// `DEPOT_PASSPHRASE`; an application that keeps its key elsewhere can register
+/// its own `Depot` instance with a [`KeyProvider`](crate::KeyProvider).
 pub struct DepotServiceProvider;
 
 impl ServiceProvider for DepotServiceProvider {
@@ -14,21 +17,21 @@ impl ServiceProvider for DepotServiceProvider {
     }
 
     fn register(&self, app: &mut Registrar) {
-        app.migrations().add(laravel::db::migrations!("database/migrations"));
-
-        app.views().namespace("depot", laravel::embed!("resources/views"));
-
-        app.routing()
-            .assets("depot", laravel::embed!("public"))
-            .web(|route| {
-                route.get("/depot", crate::http::greet);
-                route.get("/depot/{name}", crate::http::greet_name);
-            });
-
-        app.schedule().command("depot:greet").daily_at("08:00");
-
-        app.errors().dont_report::<EmptyName>();
-
         app.discover(env!("CARGO_CRATE_NAME"));
+
+        app.singleton(|app| async move {
+            let (path, passphrase) = {
+                let config = app.config();
+                let section = config.section::<DepotConfig>();
+
+                (resolve_path(config, section), section.passphrase.clone())
+            };
+
+            let passphrase = passphrase.ok_or(Error::MissingPassphrase)?;
+            let provider = PassphraseKeyProvider::new(passphrase);
+            let depot = Depot::open(path, &provider)?;
+
+            Ok::<Depot, laravel::Error>(depot)
+        });
     }
 }

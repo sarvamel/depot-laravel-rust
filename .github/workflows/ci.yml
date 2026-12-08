@@ -18,7 +18,7 @@ env:
 
 jobs:
     test:
-        name: Test (SQLite)
+        name: Test
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
@@ -38,123 +38,16 @@ jobs:
               run: cargo clippy --workspace --all-targets -- -D warnings
 
             - name: Test
-              run: cargo test -p depot-laravel --all-targets --features sqlite
+              run: cargo test --workspace --all-targets
 
             - name: Test documentation
-              run: cargo test -p depot-laravel --doc --features sqlite
-
-            - name: Check every driver feature
-              run: cargo check -p depot-laravel --all-features
+              run: cargo test -p depot-laravel --doc
 
             - name: Build documentation
-              run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p depot-laravel --features sqlite
+              run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p depot-laravel
 
             - name: Verify the package
-              run: cargo publish -p depot-laravel --dry-run --features sqlite
-
-    postgres:
-        name: Test (PostgreSQL)
-        runs-on: ubuntu-latest
-        services:
-            postgres:
-                image: postgres:18-alpine
-                env:
-                    POSTGRES_PASSWORD: password
-                    POSTGRES_DB: package_test
-                ports:
-                    - 5432:5432
-                options: >-
-                    --health-cmd "pg_isready -U postgres"
-                    --health-interval 5s
-                    --health-timeout 5s
-                    --health-retries 10
-        env:
-            TEST_DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/package_test
-        steps:
-            - uses: actions/checkout@v7
-
-            - uses: dtolnay/rust-toolchain@stable
-
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  cache-on-failure: true
-
-            - name: Test
-              run: cargo test -p depot-laravel --all-targets --features postgres
-
-            - name: Test documentation
-              run: cargo test -p depot-laravel --doc --features postgres
-
-    mysql:
-        name: Test (MySQL)
-        runs-on: ubuntu-latest
-        services:
-            mysql:
-                image: mysql:8.4
-                env:
-                    MYSQL_ROOT_PASSWORD: password
-                    MYSQL_ROOT_HOST: "%"
-                    MYSQL_DATABASE: package_test
-                ports:
-                    - 3306:3306
-                options: >-
-                    --health-cmd "mysqladmin ping -h 127.0.0.1 -ppassword"
-                    --health-interval 5s
-                    --health-timeout 5s
-                    --health-retries 20
-        env:
-            TEST_DATABASE_URL: mysql://root:password@127.0.0.1:3306/package_test
-        steps:
-            - uses: actions/checkout@v7
-
-            - uses: dtolnay/rust-toolchain@stable
-
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  cache-on-failure: true
-
-            - name: Test
-              run: cargo test -p depot-laravel --all-targets --features mysql
-
-            - name: Test documentation
-              run: cargo test -p depot-laravel --doc --features mysql
-
-    playground:
-        name: Playground smoke test
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
-
-            - uses: dtolnay/rust-toolchain@stable
-
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  cache-on-failure: true
-
-            - name: Test
-              run: cargo test -p playground
-
-    template:
-        name: Template initialization
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
-
-            - uses: dtolnay/rust-toolchain@stable
-
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  cache-on-failure: true
-
-            - name: Initialize a copy and test it
-              run: |
-                  tmp="$(mktemp -d)"
-                  trap 'rm -rf "$tmp"' EXIT
-                  tar --exclude=.git --exclude=target --exclude=playground/.env -cf - . | tar -xf - -C "$tmp"
-                  cd "$tmp"
-                  scripts/init-package.sh acme-laravel acme
-                  cargo test -p acme-laravel --all-targets --features sqlite
-                  cargo test -p acme-laravel --doc --features sqlite
+              run: cargo publish -p depot-laravel --dry-run
 
     msrv:
         name: MSRV (1.99)
@@ -170,9 +63,6 @@ jobs:
 
             - name: Check
               run: cargo check -p depot-laravel --all-targets
-
-            - name: Check with PostgreSQL
-              run: cargo check -p depot-laravel --all-targets --features postgres
 
     package:
         name: Package
