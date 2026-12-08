@@ -42,18 +42,20 @@ body:
       id: version
       attributes:
           label: Version or commit
-          placeholder: "0.2.0 or the commit SHA"
+          placeholder: "0.1.0 or the commit SHA"
       validations:
           required: true
     - type: dropdown
-      id: database
+      id: area
       attributes:
-          label: Database
+          label: Area
           options:
-              - SQLite
-              - PostgreSQL
-              - MySQL
-              - Not database related
+              - Encryption or keyring
+              - Store operations
+              - Commands
+              - Provider or configuration
+              - Playground
+              - Documentation
       validations:
           required: true
     - type: input

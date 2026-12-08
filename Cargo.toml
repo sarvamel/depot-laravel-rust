@@ -1,35 +1,33 @@
 [package]
-name = "everything-laravel"
-version = "0.1.1"
+name = "depot-laravel"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
-description = "A Laravel for Rust package template with a database-backed service provider, routes, views, assets, migrations, tests, and a playground application."
+description = "Encrypted flat-file record store for Laravel for Rust, with no database driver."
 license = "MIT"
-repository = "https://github.com/sarvamel/everything-laravel-rust"
+repository = "https://github.com/sarvamel/depot-laravel-rust"
 readme = "README.md"
-keywords = ["laravel", "package", "template", "rust"]
+keywords = ["laravel", "storage", "encryption", "flat-file", "rust"]
 categories = ["development-tools", "web-programming"]
 include = [
     "src/**",
-    "database/migrations/**",
-    "resources/views/**",
-    "public/**",
+    "tests/**",
     "docs/**",
+    "!docs/plan.md",
     "README.md",
     "LICENSE.md",
     "CHANGELOG.md",
-    "build.rs",
 ]
 
 [lib]
-name = "everything_laravel"
+name = "depot_laravel"
 
 [workspace]
 members = ["playground"]
 resolver = "3"
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+unsafe_code = "warn"
 missing_docs = "warn"
 
 [workspace.lints.clippy]
@@ -41,22 +39,27 @@ unimplemented = "warn"
 workspace = true
 
 [dependencies]
-laravel-rust = { version = "0.1.6", default-features = false, features = ["database"] }
+laravel-rust = { version = "0.2.0", default-features = false }
+aes-siv = "0.7"
+argon2 = "0.5"
+base64 = "0.22"
+chacha20poly1305 = "0.10"
+fs2 = "0.4"
+hkdf = "0.12"
+rand = "0.8"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
 thiserror = "2"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+zeroize = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["rt"] }
 
-# Applications choose their own driver. These features only let this crate
-# build on its own, for `cargo publish` and docs.rs.
-[features]
-sqlite = ["laravel-rust/database-sqlite"]
-postgres = ["laravel-rust/database-postgres"]
-mysql = ["laravel-rust/database-mysql"]
-
-[package.metadata.docs.rs]
-features = ["sqlite"]
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
-laravel-rust = { version = "0.1.6", default-features = false, features = ["database-sqlite", "minijinja"] }
+tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt"] }
 
 [profile.dev]

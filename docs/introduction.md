@@ -1,38 +1,47 @@
 # Introduction
 
-This repository is a working Laravel for Rust package and the environment used to develop it. It
-can be used in two ways:
+`depot` is a Laravel for Rust package that stores typed records in encrypted files. It is meant
+for applications that want durable data without running a database: small tools, prototypes,
+single-node services, and deployments where the filesystem is the only storage the operator wants
+to manage.
 
-- as a template: copy it, run `scripts/init-package.sh`, and replace the sample with your package;
-- as a published sample crate: `everything-laravel` is versioned, documented, and verified with
-  `cargo publish --dry-run`.
+The package is not a query engine. A collection is a set of records; listing and filtering scan
+and decrypt the collection. That matches small and medium data sets. Large tables, joins, and
+indexes belong in a database.
 
-Both paths are supported. The repository keeps the published-crate setup because the sample is
-useful on its own, while template users can opt out as described in
-[Releasing](releasing.md).
+## Design
 
-The project uses three names: the GitHub repository is `everything-laravel-rust`, the crate is
-`everything-laravel`, and the package refers to itself as `everything` in commands, environment
-variables, route and view namespaces, and type names.
+A record has a canonical key such as `users/01j9abc`. The key is encrypted deterministically with
+AES-256-SIV. The base64url form of that ciphertext is the file name, so a lookup computes the
+file name instead of searching an index. Record values are JSON, then encrypted with a key derived
+from an ephemeral X25519 exchange.
 
-A package is a library crate that depends on `laravel-rust` and integrates through a service
-provider. The provider can register configuration, services, routes, middleware, views, assets,
-migrations, commands, scheduled tasks, and error handling. Applications install the crate and add
-the provider in `src/app.rs`.
+A passphrase protects a keyring rather than every record. Argon2id derives a key-encryption key,
+which unwraps a random master key. Changing the passphrase re-wraps the master key and leaves
+records untouched.
 
-The template keeps the database-backed pieces that almost every package needs:
+Writes take an advisory lock per shard, write a temporary file, `fsync`, and rename. Readers see
+the old or the new file, not a partial write.
 
-- a provider that registers migrations, routes, views, assets, commands, a schedule, and errors;
-- a typed configuration section read from environment variables;
-- a singleton service resolved through the container;
-- a discovered command with an option;
-- a model, factory, and migration;
-- a typed error with an HTTP status;
-- a test application with an isolated database per test on SQLite, PostgreSQL, or MySQL;
-- a playground application for real HTTP and browser checks;
-- CI that checks formatting, lints, docs, packaging, the playground, and a freshly initialized
-  template copy.
+## Names
 
-The sample `example_records` table, `Greeting` service, `/everything` route, and `everything:greet`
-command exist only to prove that the environment works end to end. Replace them with your package's
-domain.
+The repository is `depot-laravel-rust`, the crate is `depot-laravel`, the library is
+`depot_laravel`, and commands and environment variables use the `depot` prefix.
+
+## Scope
+
+In scope:
+
+- flat encrypted storage with typed collections and a Rust closure filter;
+- passphrase-based key management with a replaceable key provider;
+- commands to initialize, rekey, and verify a store;
+- honest behavior on corrupt or tampered files: an error, never plaintext.
+
+Out of scope for 0.1:
+
+- a query language, indexes, or joins;
+- key rotation that re-encrypts records;
+- multi-user access control;
+- protection from a compromised host while the store is open.
+
+See the security limits in the [README](../README.md#security-limits).

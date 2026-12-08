@@ -1,251 +1,161 @@
 # Usage
 
-## Configuration
+## Open a store
 
-Configuration sections are registered by the provider and read from the environment:
-
-```rust
-#[derive(Clone, Debug, Section)]
-pub struct EverythingConfig {
-    #[env("EVERYTHING_GREETING", default = "Hello from everything")]
-    pub greeting: String,
-}
-```
-
-Applications can override individual fields in `src/app.rs`:
+The provider opens the store for the application. Code asks the container for `Depot`:
 
 ```rust
-.with_config(|config, _| {
-    config.section_mut::<EverythingConfig>().greeting = "Hello".into();
-})
-```
+use laravel::container::Inject;
+use depot_laravel::Depot;
 
-Prefer a package-specific environment prefix (`EVERYTHING_`, then your package's prefix) over
-generic names such as `GREETING`. Tests can override the environment without touching the shell:
+pub async fn report(depot: Inject<Depot>) -> laravel::Result<()> {
+    let users = depot.collection::<User>("users");
+    let count = users.count().await?;
 
-```rust
-common::configure()
-    .with_envs([("EVERYTHING_GREETING", "Hi from tests")])
-    .create()
-```
-
-## Services
-
-Register a singleton next to its type with `#[singleton]`. The function's arguments are resolved
-from the container, so it can take configuration sections and other services:
-
-```rust
-#[singleton]
-async fn greeting(config: Section<EverythingConfig>) -> laravel::Result<Greeting> {
-    Ok(Greeting::new(config.greeting.clone()))
-}
-```
-
-Handlers and commands then ask for `Inject<Greeting>`. Use `#[bind]` instead when every resolution
-should build a fresh value. See the Laravel for Rust container documentation for trait contracts
-and factory closures.
-
-## Commands
-
-Commands declared with `#[command]` are registered by `app.discover(env!("CARGO_CRATE_NAME"))` in
-the provider:
-
-```rust
-#[command("everything:greet")]
-pub async fn greet(
-    #[arg(long)]
-    name: Option<String>,
-    greeting: Inject<Greeting>,
-    console: &mut Console,
-) -> laravel::Result<()> {
-    let message = greeting.for_name(name.as_deref())?;
-
-    console.line(message.as_str());
+    println!("{count} users");
 
     Ok(())
 }
 ```
 
-Test them through the application:
+Outside the container, open the store directly:
 
 ```rust
-app.command("everything:greet --name Taylor")
-    .await
-    .assert_successful()
-    .assert_output_contains("Hello from everything, Taylor!");
+let depot = Depot::open_with_passphrase(path, passphrase)?;
 ```
 
-`app.command` splits shell-like quoting without invoking a shell. Use `app.command_args` when an
-argument must be passed exactly as written, such as an empty string.
+`create` initializes a new store. `open` and `open_with_passphrase` open an existing one. All three
+are synchronous; the passphrase derivation runs Argon2id.
 
-## Routes, views, and assets
-
-The provider registers routes, a view namespace, and package assets:
+## Collections
 
 ```rust
-app.views()
-    .namespace("everything", laravel::embed!("resources/views"));
+let users = depot.collection::<User>("users");
 
-app.routing()
-    .assets("everything", laravel::embed!("public"))
-    .web(|route| {
-        route.get("/everything", crate::http::greet);
-        route.get("/everything/{name}", crate::http::greet_name);
-    });
+users.put("01j9abc", &user).await?;          // insert or replace
+let user = users.get("01j9abc").await?;      // Option<User>
+let exists = users.contains("01j9abc").await?;
+let deleted = users.delete("01j9abc").await?; // bool
+let ids = users.ids().await?;
+let all = users.all().await?;                 // Vec<(String, User)>
+let active = users.filter(|user| user.active).await?;
 ```
 
-Read query-string input through a typed struct:
+`T` must implement `Serialize`, `DeserializeOwned`, `Send`, `Sync`, and `'static`. Values are JSON,
+so field names and enum representations follow serde.
+
+Collection names and ids are one segment each. A segment is 1 to 64 bytes of lowercase ASCII
+letters, digits, `_`, or `-`. Uppercase, `/`, `.`, spaces, and control bytes are rejected. The
+canonical key is `collection/id`.
+
+`contains` is a file existence check. It does not authenticate the record; use `get` for that.
+
+`filter` runs after every record in the collection is decrypted. It is a full scan, not an index.
+
+## Commands
+
+### `depot:init`
+
+Creates `.depot/keyring.json` and the store directory. Prompts twice for the passphrase. Use
+`--passphrase-env NAME` for automation. Fails when a keyring already exists.
+
+### `depot:rekey`
+
+Re-wraps the master key with a new passphrase. Accepts `--passphrase-env` for the current
+passphrase and `--new-passphrase-env` for the new one. Records are not touched, so the command is
+fast even for a large store. The key id does not change.
+
+### `depot:verify`
+
+Decrypts every record name and value and reports files that fail. Exit status is non-zero when any
+record is unreadable. It accepts `--passphrase-env`.
+
+All commands accept `--path` to operate on a store other than the configured one.
+
+## Configuration and dependency injection
+
+`DepotConfig` has two fields:
+
+| Field | Variable | Default |
+|-------|----------|---------|
+| `path` | `DEPOT_PATH` | `storage/app/database/depot` |
+| `passphrase` | `DEPOT_PASSPHRASE` | none |
+
+Override them in the application when a secret store supplies the value:
 
 ```rust
-#[laravel::query]
-pub struct GreetQuery {
-    pub name: Option<String>,
-}
+.with_config(|config, _| {
+    config.section_mut::<DepotConfig>().path = Some("/srv/depot".into());
+})
 ```
 
-Render a namespaced view from a handler:
+The `Depot` singleton is registered with a container factory. To use a different key source,
+register an instance after the provider:
 
 ```rust
-pub async fn greet(
-    Query(query): Query<GreetQuery>,
-    greeting: Inject<Greeting>,
-) -> laravel::Result<View> {
-    let message = greeting.for_name(query.name.as_deref())?;
-
-    Ok(view("everything::greeting", data! { greeting => message }))
-}
+.with_services(|services| {
+    services.instance(Depot::open(path, &kms).expect("open depot"));
+})
 ```
 
-Reference an embedded asset in a template:
+A later registration of the same type replaces the provider's singleton.
 
-```html
-<link rel="stylesheet" href="{{ vendor_asset("everything", "everything.css") }}">
+## File layout
+
+```text
+<root>/
+  .depot/
+    keyring.json
+    locks/<shard>.lock
+  <shard>/<encrypted-name>.enc
 ```
 
-Laravel serves it from `/vendor/everything/everything.css` and adds a content hash to the URL.
-`build.rs` watches the embedded directories so new files trigger a rebuild.
+The shard is the first two characters of the base64url name. The store is flat: there are no
+directories per collection or per key.
 
-## Scheduling
+## Backup and restore
 
-Register scheduled tasks in the provider:
+Stop writers, or snapshot the whole store directory consistently. Copy `.depot/` together with the
+shard directories; the keyring is required to read the records. Restoring the keyring from a
+different store makes every record unreadable.
 
-```rust
-app.schedule()
-    .command("everything:greet")
-    .daily_at("08:00");
-```
+The keyring contains no plaintext master key, but it is still sensitive: anyone with the keyring
+and the passphrase can read the store.
 
-`schedule:list` shows the expression and next run time, and `schedule:work` runs the scheduler.
-Tasks can also use callbacks, jobs, frequency constraints, overlap locks, and lifecycle hooks. See
-the Laravel for Rust scheduling documentation for the full API.
+## Deletion
+
+`delete` removes the file. Filesystems and SSDs may retain old blocks, and backups may contain the
+record. The ciphertext remains useless without the keyring and passphrase, but deletion is not a
+secure erase.
 
 ## Errors
 
-Define a typed error with `thiserror` and `#[derive(Status)]`:
+Operations return `depot_laravel::Error`:
 
-```rust
-#[derive(Debug, thiserror::Error, Status)]
-#[error("The greeting name can't be empty.")]
-#[status(422)]
-pub struct EmptyName;
-```
+| Variant | Meaning |
+|---------|---------|
+| `InvalidKey` | The collection or id is not one valid segment. |
+| `RecordTooLarge` | The JSON value exceeds 16 MiB. |
+| `NotInitialized` / `AlreadyInitialized` | The keyring is missing or already present. |
+| `WrongPassphrase` | The keyring did not unwrap. |
+| `Record` | A name or ciphertext failed authentication, or JSON did not deserialize. |
+| `Json` | A value could not be serialized to JSON before writing. |
+| `Io` | A filesystem operation failed, with the path. |
+| `Keyring` / `Crypto` | The keyring file or a cryptographic operation is malformed or failed. |
+| `MissingPassphrase` / `PassphraseMismatch` | A command could not read a passphrase, or the two prompts differ. |
+| `Task` | The blocking storage task could not run (for example, no Tokio runtime). |
+| `VerificationFailed` | `depot:verify` found unreadable records. |
 
-A handler can return it through `laravel::Result`:
+A record error is never silently skipped by `ids`, `all`, or `filter`; those operations fail so a
+caller does not mistake a damaged collection for a smaller one. `verify` is the operation that
+collects per-file failures.
 
-```rust
-let message = greeting.for_name(query.name.as_deref())?;
-```
+## Concurrency
 
-The application maps the error to a `422` response. `app.errors().dont_report::<EmptyName>()` keeps
-expected validation-style failures out of the error reporter. Use `app.errors()` for custom
-rendering, reporting, and status mapping.
+Writes lock the shard file under `.depot/locks/`. The lock is advisory and process-scoped by the
+operating system; every writer must use this crate. Readers do not lock and see either the old or
+the new record because writes rename atomically.
 
-## Models and factories
-
-Models map to a table and factories build test data:
-
-```rust
-#[model]
-pub struct ExampleRecord {
-    pub id: i64,
-    pub name: String,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
-}
-
-#[factory(ExampleRecord)]
-pub struct ExampleRecordFactory;
-
-impl ExampleRecordFactory {
-    fn definition(fake: &mut Faker) -> impl IntoCreate<ExampleRecord> {
-        create!(ExampleRecord {
-            name: fake.sentence(),
-        })
-    }
-}
-```
-
-Create and query records through the model:
-
-```rust
-let record = ExampleRecord::factory().create().await?;
-let count = ExampleRecord::query().count().await?;
-```
-
-`create!` fills generated keys, timestamps, and database defaults. `find_or_fail` returns a
-`ModelNotFound` error that Laravel turns into a `404`.
-
-## Migrations
-
-Place migrations in `database/migrations/`. The provider registers the directory and `build.rs`
-watches it, so adding a file triggers a rebuild.
-
-Each migration is a function that receives the current transaction:
-
-```rust
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
-    tx.schema()
-        .create("example_records", |table| {
-            table.id();
-            table.string("name");
-            table.timestamps();
-        })
-        .await
-}
-```
-
-Test-only host tables, such as `users`, live in `tests/database/migrations/` and are registered in
-`tests/common/mod.rs`. They are not part of the published package.
-
-## Testing
-
-`tests/common/mod.rs` builds a fresh application per test and calls `refresh_database`. Local runs
-use SQLite in memory; setting `TEST_DATABASE_URL` switches to another database for the same test
-suite:
-
-```sh
-TEST_DATABASE_URL=postgres://postgres:password@127.0.0.1:5433/package_test \
-    cargo test -p everything-laravel --all-targets --features postgres
-
-TEST_DATABASE_URL=mysql://root:password@127.0.0.1:3307/package_test \
-    cargo test -p everything-laravel --all-targets --features mysql
-```
-
-The user must be allowed to create databases because each test borrows its own copy.
-
-Use the application test helpers to exercise the package through HTTP and the console:
-
-```rust
-#[laravel::test(app = common::create)]
-async fn the_package_route_renders_its_view(app: Application) {
-    app.get("/everything")
-        .await
-        .assert_ok()
-        .assert_view_is("everything::greeting")
-        .assert_see("Hello from everything");
-}
-```
-
-`assert_view_is`, `assert_see`, `assert_error`, `assert_status`, `assert_header`, and the command
-assertions cover the template's examples. The template-initialization CI job copies the repository,
-runs `scripts/init-package.sh`, and runs the renamed test suite, so the script cannot silently rot.
+Two writers to the same key are serialized; the last write wins. Back up the store before running
+multiple application instances against a network filesystem; advisory locks are reliable on a
+local filesystem, not on every network filesystem.

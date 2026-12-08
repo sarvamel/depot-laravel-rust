@@ -8,20 +8,17 @@
 
 ## Verification
 
-<!-- Check what you ran. Add database engines or template checks where relevant. -->
+<!-- Check what you ran. -->
 
 - [ ] `just lint`
 - [ ] `just test`
-- [ ] `just test-playground`
 - [ ] `just docs`
 - [ ] `just publish-dry-run`
-- [ ] `just test-pg` (Docker)
-- [ ] `just test-mysql` (Docker)
-- [ ] `just test-template` (script, paths, names, or CI changed)
 
 ## Checklist
 
 - [ ] Public items are documented.
-- [ ] Tests cover the behavior change.
+- [ ] Tests cover the behavior change, including failure cases.
 - [ ] `README.md`, `docs/`, or `CHANGELOG.md` updated where needed.
-- [ ] No secrets, `.env` files, database volumes, or `target/` files are included.
+- [ ] No secrets, `.env` files, store directories, or `target/` files are included.
+- [ ] Crypto and on-disk format changes include a compatibility note.
