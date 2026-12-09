@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The latest `0.1.x` release receives security fixes. Older releases may be asked to upgrade before a
+The latest `0.2.x` release receives security fixes. Older releases may be asked to upgrade before a
 fix is backported.
 
 ## Reporting a vulnerability
