@@ -1,6 +1,6 @@
 [package]
 name = "depot-laravel"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Encrypted flat-file record store for Laravel for Rust, with no database driver."
