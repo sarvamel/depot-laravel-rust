@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.0 - 2026-12-09
+
+### Changed
+
+- Upgraded major crypto dependencies: `aes-siv` to `0.8` and `chacha20poly1305` to `0.11`, with API migrations in `src/services/envelope.rs`, `src/services/key.rs`, and `src/services/keyring.rs`.
+- Applied `cargo fmt` and fixed Clippy warnings related to the crypto API migration.
+
 ## 0.1.0 - 2026-12-08
 
 ### Added
