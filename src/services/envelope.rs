@@ -112,7 +112,7 @@ pub(crate) fn open(keys: &Keys, canonical: &str, envelope: &[u8]) -> Result<Vec<
         Key::try_from(key.as_slice()).map_err(|_| Error::Crypto("bad key length".into()))?;
     let nonce_arr: chacha20poly1305::Nonce =
         Nonce::try_from(nonce.as_slice()).map_err(|_| Error::Crypto("bad nonce length".into()))?;
-    Ok(ChaCha20Poly1305::new(&key_arr)
+    ChaCha20Poly1305::new(&key_arr)
         .decrypt(
             &nonce_arr,
             Payload {
@@ -120,7 +120,7 @@ pub(crate) fn open(keys: &Keys, canonical: &str, envelope: &[u8]) -> Result<Vec<
                 aad: &aad,
             },
         )
-        .map_err(|_| Error::Record("the record failed authentication".into()))?)
+        .map_err(|_| Error::Record("the record failed authentication".into()))
 }
 
 fn header(key_id: u16, ephemeral: &PublicKey, nonce: &[u8; NONCE_LEN]) -> Vec<u8> {
