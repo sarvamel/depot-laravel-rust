@@ -40,10 +40,10 @@ pub(crate) fn seal(keys: &Keys, canonical: &str, plaintext: &[u8]) -> Result<Vec
     let header = header(keys.key_id(), &ephemeral_public, &nonce);
     let aad = associated_data(keys.key_id(), canonical);
 
-    let key_arr: chacha20poly1305::Key = Key::try_from(key.as_slice())
-        .map_err(|_| Error::Crypto("bad key length".into()))?;
-    let nonce_arr: chacha20poly1305::Nonce = Nonce::try_from(nonce.as_slice())
-        .map_err(|_| Error::Crypto("bad nonce length".into()))?;
+    let key_arr: chacha20poly1305::Key =
+        Key::try_from(key.as_slice()).map_err(|_| Error::Crypto("bad key length".into()))?;
+    let nonce_arr: chacha20poly1305::Nonce =
+        Nonce::try_from(nonce.as_slice()).map_err(|_| Error::Crypto("bad nonce length".into()))?;
     let ciphertext = ChaCha20Poly1305::new(&key_arr)
         .encrypt(
             &nonce_arr,
@@ -108,10 +108,10 @@ pub(crate) fn open(keys: &Keys, canonical: &str, envelope: &[u8]) -> Result<Vec<
     let key = derive_content_key(&shared, &ephemeral_public, keys.public())?;
     let aad = associated_data(keys.key_id(), canonical);
 
-    let key_arr: chacha20poly1305::Key = Key::try_from(key.as_slice())
-        .map_err(|_| Error::Crypto("bad key length".into()))?;
-    let nonce_arr: chacha20poly1305::Nonce = Nonce::try_from(nonce.as_slice())
-        .map_err(|_| Error::Crypto("bad nonce length".into()))?;
+    let key_arr: chacha20poly1305::Key =
+        Key::try_from(key.as_slice()).map_err(|_| Error::Crypto("bad key length".into()))?;
+    let nonce_arr: chacha20poly1305::Nonce =
+        Nonce::try_from(nonce.as_slice()).map_err(|_| Error::Crypto("bad nonce length".into()))?;
     Ok(ChaCha20Poly1305::new(&key_arr)
         .decrypt(
             &nonce_arr,

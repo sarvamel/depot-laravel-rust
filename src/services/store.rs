@@ -91,7 +91,10 @@ impl Depot {
     /// Returns [`Error::WrongPassphrase`] when the passphrase does not open the
     /// keyring, or another error when the keyring cannot be read.
     pub fn open_with_passphrase(root: impl Into<PathBuf>, passphrase: &str) -> Result<Self> {
-        Self::open(root, &crate::services::key_provider::PassphraseKeyProvider::new(passphrase))
+        Self::open(
+            root,
+            &crate::services::key_provider::PassphraseKeyProvider::new(passphrase),
+        )
     }
 
     /// Returns the store root.
