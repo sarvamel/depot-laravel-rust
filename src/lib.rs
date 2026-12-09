@@ -23,9 +23,9 @@ mod providers;
 mod services;
 mod support;
 
+pub use config::DepotConfig;
 pub use error::{Error, Result};
 pub use providers::DepotServiceProvider;
 pub use services::collection::Collection;
 pub use services::key_provider::{KeyProvider, PassphraseKeyProvider};
 pub use services::store::{Depot, MAX_RECORD_BYTES, VerifyReport};
-pub use config::DepotConfig;

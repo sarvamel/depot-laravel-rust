@@ -77,8 +77,10 @@ pub(crate) fn name_for(siv_key: &Secret<64>, canonical: &str) -> Result<String> 
     let cipher = siv_cipher(siv_key)?;
     let nonce = [0_u8; 16];
 
+    let nonce_arr: aes_siv::Nonce =
+        Nonce::try_from(nonce.as_slice()).map_err(|_| Error::Crypto("bad nonce length".into()))?;
     let ciphertext = cipher
-        .encrypt(Nonce::from_slice(&nonce), canonical.as_bytes())
+        .encrypt(&nonce_arr, canonical.as_bytes())
         .map_err(|_| Error::Crypto("could not encrypt the record name".into()))?;
 
     Ok(URL_SAFE_NO_PAD.encode(ciphertext))
@@ -91,8 +93,10 @@ pub(crate) fn key_for_name(siv_key: &Secret<64>, name: &str) -> Result<String> {
         .map_err(|_| Error::Record(format!("the record name {name:?} is not base64url")))?;
 
     let nonce = [0_u8; 16];
+    let nonce_arr: aes_siv::Nonce =
+        Nonce::try_from(nonce.as_slice()).map_err(|_| Error::Crypto("bad nonce length".into()))?;
     let plaintext = siv_cipher(siv_key)?
-        .decrypt(Nonce::from_slice(&nonce), ciphertext.as_ref())
+        .decrypt(&nonce_arr, ciphertext.as_ref())
         .map_err(|_| Error::Record(format!("the record name {name:?} failed authentication")))?;
 
     let canonical =

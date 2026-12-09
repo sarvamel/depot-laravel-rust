@@ -2,9 +2,9 @@ use laravel::config::{Config, Env};
 use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
 
-use crate::{Depot, DepotConfig, Error};
 use crate::config::resolve_path;
 use crate::services::key_provider::PassphraseKeyProvider;
+use crate::{Depot, DepotConfig, Error};
 
 /// Registers the depot configuration, service, and commands.
 ///
