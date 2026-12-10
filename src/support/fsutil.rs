@@ -58,11 +58,11 @@ pub(crate) fn open_lock_file(path: &Path) -> Result<File> {
     options.open(path).at(path)
 }
 
-/// Writes bytes to a temporary file and renames it over the destination.
+/// Writes bytes atomically by replacing the destination file.
 ///
-/// The rename is atomic on the same filesystem. The temporary file lives in the
-/// destination directory so the rename never crosses a filesystem boundary.
-pub(crate) fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
+/// The temporary file lives in the destination directory so the rename never
+/// crosses a filesystem boundary. This overwrites an existing destination.
+pub(crate) fn write_atomic_replace(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
     let parent = path.parent().ok_or_else(|| Error::Io {
         path: path.to_path_buf(),
         source: io::Error::new(io::ErrorKind::InvalidInput, "the path has no parent"),

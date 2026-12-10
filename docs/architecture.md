@@ -7,7 +7,7 @@ Dokumen ini menjelaskan **apa** yang dilakukan tiap komponen utama dan **alur** 
 - `src/services/store.rs` — API utama (`Depot`, `Collection<T>`), path store, lock per-shard, tulis atomik, `verify`, `rekey`.
 - `src/services/keyring.rs` — Keyring di `<root>/.depot/keyring.json`: turunan KEK dari passphrase (Argon2id), wrap/unwrap master key (ChaCha20-Poly1305), turunan subkey (`siv`, seed X25519).
 - `src/services/key.rs` — Validasi canonical key dan enkripsi nama file deterministik (AES-256-SIV + base64url).
-- `src/services/envelope.rs` — Envelope per-record: X25519 ephemeral + HKDF-SHA256 + ChaCha20-Poly1305, header terstruktur, AAD mengikat `key_id` dan canonical key.
+- `src/services/envelope.rs` — Envelope per-record: X25519 ephemeral + HKDF-SHA256 + ChaCha20-Poly1305, header terstruktur; AAD adalah `depot-record-v1 || key_id_le || canonical_bytes` (mengikat konteks record).
 - `src/services/key_provider.rs` — Abstraksi penyedia master key (`KeyProvider`), default `PassphraseKeyProvider`.
 - `src/providers/provider.rs` — Integrasi Laravel for Rust: `DepotServiceProvider`, membaca config/env (`DEPOT_PATH`, `DEPOT_PASSPHRASE`), mendaftarkan singleton `Depot`.
 - `src/services/console.rs` — Perintah `depot:init`, `depot:rekey`, `depot:verify`.

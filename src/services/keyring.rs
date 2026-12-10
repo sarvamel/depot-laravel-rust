@@ -21,6 +21,7 @@ use zeroize::{Zeroize, Zeroizing};
 use crate::error::{Error, IoContext, Result};
 use crate::services::key_provider::{KeyProvider, PassphraseKeyProvider};
 use crate::support::{fsutil, mem::Secret};
+use fs2::FileExt;
 
 const VERSION: u8 = 1;
 const KDF: &str = "argon2id";
@@ -127,38 +128,53 @@ pub(crate) fn exists(root: &Path) -> bool {
 pub(crate) fn create(root: &Path, passphrase: &str) -> Result<Keys> {
     let path = keyring_path(root);
 
-    if path.exists() {
-        return Err(Error::AlreadyInitialized(root.to_path_buf()));
-    }
-
     fsutil::ensure_dir(root)?;
-    fsutil::create_private_dir(&root.join(".depot"))?;
+    let depot_dir = root.join(".depot");
+    fsutil::create_private_dir(&depot_dir)?;
 
-    let mut master = Zeroizing::new([0_u8; MASTER_LEN]);
-    OsRng.fill_bytes(master.as_mut());
+    let lock_path = depot_dir.join("keyring.init.lock");
+    let lock_file = fsutil::open_lock_file(&lock_path)?;
+    lock_file.lock_exclusive().map_err(|error| {
+        Error::Keyring(format!(
+            "could not lock keyring initialization for {}: {error}",
+            root.display()
+        ))
+    })?;
 
-    let mut salt = [0_u8; SALT_LEN];
-    OsRng.fill_bytes(&mut salt);
+    let result = (|| {
+        if path.exists() {
+            return Err(Error::AlreadyInitialized(root.to_path_buf()));
+        }
 
-    let key_id = 1;
-    let kek = derive_kek(passphrase, &salt, ARGON2_M_COST, ARGON2_T_COST, ARGON2_P_COST)?;
-    let wrapped = wrap_master(&kek, &master)?;
+        let mut master = Zeroizing::new([0_u8; MASTER_LEN]);
+        OsRng.fill_bytes(master.as_mut());
 
-    let file = KeyringFile {
-        version: VERSION,
-        kdf: KDF.to_owned(),
-        m_cost: ARGON2_M_COST,
-        t_cost: ARGON2_T_COST,
-        p_cost: ARGON2_P_COST,
-        salt: STANDARD.encode(salt),
-        key_id,
-        wrapped_master: STANDARD.encode(wrapped),
-    };
+        let mut salt = [0_u8; SALT_LEN];
+        OsRng.fill_bytes(&mut salt);
 
-    let json = serde_json::to_vec_pretty(&file)?;
-    fsutil::write_atomic(&path, &json, 0o600)?;
+        let key_id = 1;
+        let kek = derive_kek(passphrase, &salt, ARGON2_M_COST, ARGON2_T_COST, ARGON2_P_COST)?;
+        let wrapped = wrap_master(&kek, &master)?;
 
-    Keys::derive(master, key_id)
+        let file = KeyringFile {
+            version: VERSION,
+            kdf: KDF.to_owned(),
+            m_cost: ARGON2_M_COST,
+            t_cost: ARGON2_T_COST,
+            p_cost: ARGON2_P_COST,
+            salt: STANDARD.encode(salt),
+            key_id,
+            wrapped_master: STANDARD.encode(wrapped),
+        };
+
+        let json = serde_json::to_vec_pretty(&file)?;
+        // Write atomically; under exclusive lock this is the creator.
+        fsutil::write_atomic_replace(&path, &json, 0o600)?;
+        Keys::derive(master, key_id)
+    })();
+
+    let _ = fs2::FileExt::unlock(&lock_file);
+    result
 }
 
 /// Opens an existing keyring with a passphrase.
@@ -203,7 +219,7 @@ pub(crate) fn rewrap(root: &Path, old_passphrase: &str, new_passphrase: &str) ->
     };
 
     let json = serde_json::to_vec_pretty(&file)?;
-    fsutil::write_atomic(&path, &json, 0o600)?;
+    fsutil::write_atomic_replace(&path, &json, 0o600)?;
 
     Ok(())
 }

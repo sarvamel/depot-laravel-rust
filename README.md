@@ -28,7 +28,7 @@ integrations.
 
 ```toml
 [dependencies]
-depot-laravel = "0.1"
+depot-laravel = "0.2"
 laravel-rust = { version = "0.2.0", default-features = false }
 ```
 
@@ -124,8 +124,9 @@ shard directory. Record files and the keyring are created with mode `0600`; shar
 3. HKDF-SHA256 derives two subkeys from the master: a 64-byte AES-SIV key for names and a 32-byte
    X25519 seed for contents.
 4. Each record gets a fresh ephemeral X25519 key pair. The shared secret goes through HKDF-SHA256
-   to a one-use ChaCha20-Poly1305 key. The associated data binds the magic, version, algorithm,
-   key id, and canonical key, so moving a record to another key fails authentication.
+   to a one-use ChaCha20-Poly1305 key. The associated data binds the content context label
+   (`depot-record-v1`), the key id, and the canonical key, so moving a record to another key or
+   context fails authentication.
 5. Secret byte arrays are zeroized on drop. On Linux the process marks itself non-dumpable, and
    key memory is `mlock`ed when the process is allowed to lock it.
 
