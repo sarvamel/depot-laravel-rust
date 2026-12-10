@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.1 - 2026-12-10
+
+### Changed
+
+- Hardened keyring initialization flow: exclusive lock during init, safer write behavior, and atomic replacement for keyring writes.
+- Clarified record-envelope associated data documentation (AAD binds `depot-record-v1`, key id, and canonical key).
+- Updated documentation/install snippets to reference `depot-laravel = "0.2"` examples aligned with the 0.2 line.
+
 ## 0.2.0 - 2026-12-09
 
 ### Changed
