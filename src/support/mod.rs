@@ -1,3 +1,7 @@
 //! Internal support utilities.
-pub mod fsutil;
-pub mod mem;
+
+pub(crate) mod fsutil;
+pub(crate) mod mem;
+mod paths;
+
+pub(crate) use paths::resolve_path;

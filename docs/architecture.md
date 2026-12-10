@@ -2,16 +2,54 @@
 
 Dokumen ini menjelaskan **apa** yang dilakukan tiap komponen utama dan **alur** utamanya. Bukan penjelasan baris-per-baris; fokus ke tujuan, data flow, dan invariants.
 
+## Penempatan file
+
+Satu file berisi satu implementasi. Direktori per tanggung jawab, dan `mod.rs` hanya mendeklarasikan
+modul, tipe, dan re-export. Aturan lengkap ada di pack `laravel-rust` §10.2; ringkasnya:
+
+- `services/store/`: `mod.rs` memuat tipe `Depot`, satu operasi publik per file (`create.rs`,
+  `open.rs`, `put_bytes.rs`, `verify.rs`, dan seterusnya), helper privat yang dipakai beberapa operasi
+  juga mendapat file sendiri (`path_for.rs`, `scan.rs`, `with_lock.rs`, `decrypt.rs`).
+- `services/collection/`: satu metode publik per file (`put.rs`, `get.rs`, `filter.rs`, ...), plus
+  `blocking.rs` dan `canonical.rs` sebagai helper.
+- `services/keyring/`, `services/key/`, `services/envelope/`: pemisahan per fungsi kripto
+  (`derive_kek.rs`, `wrap_master.rs`, `name_for.rs`, `seal.rs`, `open.rs`, ...).
+- `console/`: satu `#[command]` per file. `provider.rs` di akar `src/`.
+- `support/`: satu fungsi kecil per file di bawah concern directory (`fsutil/`, `mem/`, `paths/`).
+
+## Struktur direktori
+
+```text
+src/
+├── lib.rs
+├── provider.rs
+├── config.rs
+├── error.rs
+├── console/          init, rekey, verify, resolve, read_env
+├── services/
+│   ├── store/        Depot, satu operasi per file
+│   ├── collection/   Collection<T>, satu metode per file
+│   ├── keyring/      create, load, derive_kek, wrap/unwrap, keys
+│   ├── key/          validate_key, name_for, key_for_name, siv_cipher
+│   ├── envelope/     seal, open, derive_content_key, associated_data
+│   └── key_provider/ KeyProvider, PassphraseKeyProvider
+└── support/
+    ├── fsutil/       dir private, atomic write, lock
+    ├── mem/          Secret, harden_process
+    └── paths/        resolve_path
+```
+
 ## Ruang lingkup & komponen
 
-- `src/services/store.rs` — API utama (`Depot`, `Collection<T>`), path store, lock per-shard, tulis atomik, `verify`, `rekey`.
-- `src/services/keyring.rs` — Keyring di `<root>/.depot/keyring.json`: turunan KEK dari passphrase (Argon2id), wrap/unwrap master key (ChaCha20-Poly1305), turunan subkey (`siv`, seed X25519).
-- `src/services/key.rs` — Validasi canonical key dan enkripsi nama file deterministik (AES-256-SIV + base64url).
-- `src/services/envelope.rs` — Envelope per-record: X25519 ephemeral + HKDF-SHA256 + ChaCha20-Poly1305, header terstruktur; AAD adalah `depot-record-v1 || key_id_le || canonical_bytes` (mengikat konteks record).
-- `src/services/key_provider.rs` — Abstraksi penyedia master key (`KeyProvider`), default `PassphraseKeyProvider`.
-- `src/providers/provider.rs` — Integrasi Laravel for Rust: `DepotServiceProvider`, membaca config/env (`DEPOT_PATH`, `DEPOT_PASSPHRASE`), mendaftarkan singleton `Depot`.
-- `src/services/console.rs` — Perintah `depot:init`, `depot:rekey`, `depot:verify`.
-- `src/support/fsutil.rs`, `src/support/mem.rs` — utilitas file (dir private, atomic write, lock) dan penyimpanan rahasia di memori (`Secret`, zeroize).
+- `src/services/store/` — API utama (`Depot`), path store, lock per-shard, tulis atomik, `verify`, `rekey`.
+- `src/services/collection/` — `Collection<T>`: `put`, `get`, `delete`, `filter`, dan seterusnya.
+- `src/services/keyring/` — Keyring di `<root>/.depot/keyring.json`: turunan KEK dari passphrase (Argon2id), wrap/unwrap master key (ChaCha20-Poly1305), turunan subkey (`siv`, seed X25519).
+- `src/services/key/` — Validasi canonical key dan enkripsi nama file deterministik (AES-256-SIV + base64url).
+- `src/services/envelope/` — Envelope per-record: X25519 ephemeral + HKDF-SHA256 + ChaCha20-Poly1305, header terstruktur; AAD adalah `depot-record-v1 || key_id_le || canonical_bytes` (mengikat konteks record).
+- `src/services/key_provider/` — Abstraksi penyedia master key (`KeyProvider`), default `PassphraseKeyProvider`.
+- `src/provider.rs` — Integrasi Laravel for Rust: `DepotServiceProvider`, membaca config/env (`DEPOT_PATH`, `DEPOT_PASSPHRASE`), mendaftarkan singleton `Depot`.
+- `src/console/` — Perintah `depot:init`, `depot:rekey`, `depot:verify`.
+- `src/support/fsutil/`, `src/support/mem/` — utilitas file (dir private, atomic write, lock) dan penyimpanan rahasia di memori (`Secret`, zeroize).
 - `src/error.rs` — tipe error terpusat.
 
 ## Konsep data
@@ -43,7 +81,7 @@ Passphrase salah / unwrap gagal → error terkait (`WrongPassphrase` di path unw
 
 ## Alur 3 — Menulis record (`put`)
 
-1. Validasi canonical key (`key.rs`).
+1. Validasi canonical key (`services/key/`).
 2. Serialisasi nilai ke JSON; batas ukuran setelah JSON dicek (`MAX_RECORD_BYTES`).
 3. Tentukan path file: shard dari nama terenkripsi (mis. 2 karakter pertama nama base64url) di bawah root, nama file = `name_for(siv, canonical)`.
 4. Ambil lock per-shard (`fs2`) untuk mencegah race write pada shard yang sama.
@@ -57,7 +95,7 @@ Passphrase salah / unwrap gagal → error terkait (`WrongPassphrase` di path unw
 3. `open(keys, canonical, bytes)` → plaintext JSON.
 4. Deserialisasi ke tipe `T`.
 
-## Alur 5 — Envelope record (`envelope.rs`)
+## Alur 5 — Envelope record (`services/envelope/`)
 
 **Seal (encrypt):**
 - Generate ephemeral X25519 keypair; `shared = X25519(ephemeral_priv, recipient_pub)`.
@@ -74,7 +112,7 @@ Passphrase salah / unwrap gagal → error terkait (`WrongPassphrase` di path unw
 
 Sifat penting: tiap record memakai ephemeral X25519 (content key berbeda per seal), dan AAD mengikat canonical + `key_id` (memindahkan ciphertext ke konteks lain ditolak).
 
-## Alur 6 — Nama file terenkripsi (`key.rs`)
+## Alur 6 — Nama file terenkripsi (`services/key/`)
 
 - `name_for(siv, canonical)`: AES-256-SIV encrypt canonical → base64url tanpa padding. Nonce SIV diimplementasikan nol (deterministik). Hasil tidak memuat plaintext canonical secara terbaca.
 - `key_for_name(...)`: kebalikan + validasi canonical hasil dekripsi.
@@ -98,9 +136,9 @@ Sifat penting: tiap record memakai ephemeral X25519 (content key berbeda per sea
 
 ## Referensi kode cepat
 
-- Envelope: `src/services/envelope.rs`
-- Keyring/wrap/derive: `src/services/keyring.rs`
-- Validasi + nama SIV: `src/services/key.rs`
-- Operasi store & lock/atomic write: `src/services/store.rs`
-- Provider Laravel: `src/providers/provider.rs`
-- CLI: `src/services/console.rs`
+- Envelope: `src/services/envelope/`
+- Keyring/wrap/derive: `src/services/keyring/`
+- Validasi + nama SIV: `src/services/key/`
+- Operasi store & lock/atomic write: `src/services/store/`
+- Provider Laravel: `src/provider.rs`
+- CLI: `src/console/`

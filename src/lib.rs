@@ -18,14 +18,15 @@
 //! `DEPOT_PASSPHRASE` at startup and to enable the `depot:*` commands.
 
 mod config;
+mod console;
 mod error;
-mod providers;
+mod provider;
 mod services;
 mod support;
 
 pub use config::DepotConfig;
 pub use error::{Error, Result};
-pub use providers::DepotServiceProvider;
+pub use provider::DepotServiceProvider;
 pub use services::collection::Collection;
 pub use services::key_provider::{KeyProvider, PassphraseKeyProvider};
 pub use services::store::{Depot, MAX_RECORD_BYTES, VerifyReport};

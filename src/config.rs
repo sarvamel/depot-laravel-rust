@@ -1,6 +1,6 @@
 use std::{fmt, path::PathBuf};
 
-use laravel::config::{Config, Section};
+use laravel::config::Section;
 
 /// Configuration for the depot store, read from `DEPOT_*` environment variables.
 ///
@@ -26,11 +26,4 @@ impl fmt::Debug for DepotConfig {
             .field("passphrase", &self.passphrase.as_ref().map(|_| "[redacted]"))
             .finish()
     }
-}
-
-pub(crate) fn resolve_path(config: &Config, section: &DepotConfig) -> PathBuf {
-    section
-        .path
-        .clone()
-        .unwrap_or_else(|| config.app.storage_path("app/database/depot"))
 }
