@@ -4,7 +4,7 @@
 
 ```toml
 [dependencies]
-depot-laravel = "0.1"
+depot-laravel = "0.2"
 laravel-rust = { version = "0.2.0", default-features = false }
 ```
 

@@ -160,7 +160,7 @@ impl Depot {
 
             let envelope = envelope::seal(&self.keys, canonical, bytes)?;
 
-            fsutil::write_atomic(&path, &envelope, 0o600)
+            fsutil::write_atomic_replace(&path, &envelope, 0o600)
         })
     }
 
